@@ -1,0 +1,50 @@
+# Publishes the site to GitHub Pages.
+#
+# This replaces the workflow GitHub generates on its own for branch-based
+# Pages. That one is not editable, and its deploy step gives up after ten
+# minutes; GitHub's publish queue has taken over seven on a good day here,
+# so a slightly slow day failed the deploy outright and reported it as
+# "Page build failed", which reads like a problem with the site. The only
+# meaningful difference below is a deploy timeout with room to spare.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running publish finish rather than cancelling it, so a quick second
+# push cannot leave the live site half-updated.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      # The whole repo is the site: plain HTML, CSS, JS and images, nothing
+      # to compile. The action drops .git and .github by itself.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          # Milliseconds. Thirty minutes against a queue that has needed
+          # eight, so the wait has to be genuinely stuck to fail now.
+          timeout: 1800000

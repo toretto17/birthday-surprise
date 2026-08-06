@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A little something for you</title>
+
+<!--
+  SET THIS BEFORE DEPLOYING.
+  og:image and og:url must be absolute https URLs or WhatsApp shows no preview card.
+  Replace YOUR_USERNAME and YOUR_REPO with your real GitHub Pages path.
+-->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Someone left something here for you...">
+<meta property="og:description" content="Tap to open me 🥺">
+<meta property="og:image" content="https://YOUR_USERNAME.github.io/YOUR_REPO/assets/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A golden retriever puppy looking up at you with hopeful eyes">
+<meta property="og:url" content="https://YOUR_USERNAME.github.io/YOUR_REPO/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Someone left something here for you...">
+<meta name="twitter:description" content="Tap to open me 🥺">
+<meta name="twitter:image" content="https://YOUR_USERNAME.github.io/YOUR_REPO/assets/og-image.jpg">
+
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2b1230">
+<meta name="description" content="A little something.">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐶</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- The smiling shot has to be decoded before she taps, otherwise the
+     cross-fade reveals a blank frame instead of his face. Each preload is
+     gated on the same media query as its <picture> source, so only the crop
+     that will actually be shown gets fetched. -->
+<link rel="preload" as="image" href="./assets/puppy-thanks-tall.jpg" media="(max-aspect-ratio: 5/8)">
+<link rel="preload" as="image" href="./assets/puppy-thanks-wide.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="./assets/puppy-thanks-mid.jpg" media="(min-aspect-ratio: 5/8) and (max-aspect-ratio: 1/1)">
+
+<link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<button id="music-toggle" class="music-toggle" type="button" aria-pressed="false" hidden>
+  <span class="music-icon" aria-hidden="true"></span>
+  <span class="sr-only">Toggle music</span>
+</button>
+
+<main id="stage">
+
+  <!-- Scene 0 : full-bleed puppy. Both shots live in one scene and cross-fade
+       in place, so he visibly lifts his head rather than being cut away and
+       replaced by a second screen. -->
+  <section class="scene is-hero is-active" id="scene-gate" aria-label="Open your surprise">
+    <button class="hero" id="gate-btn" type="button">
+      <!-- Three crops of the same frame. A tall phone, a portrait tablet and a
+           wide desktop each need a different slice of the photo, otherwise one
+           of them ends up zoomed into an eyeball. The browser downloads only
+           the one that matches. -->
+      <picture>
+        <source media="(max-aspect-ratio: 5/8)" srcset="./assets/puppy-ask-tall.jpg">
+        <source media="(min-aspect-ratio: 1/1)"  srcset="./assets/puppy-ask-wide.jpg">
+        <img class="hero-img is-on" id="hero-ask" src="./assets/puppy-ask-mid.jpg"
+             alt="A golden retriever puppy looking straight up at you with big hopeful eyes"
+             fetchpriority="high" decoding="async">
+      </picture>
+      <picture>
+        <source media="(max-aspect-ratio: 5/8)" srcset="./assets/puppy-thanks-tall.jpg">
+        <source media="(min-aspect-ratio: 1/1)"  srcset="./assets/puppy-thanks-wide.jpg">
+        <img class="hero-img" id="hero-happy" src="./assets/puppy-thanks-mid.jpg"
+             alt="The same puppy, head lifted and beaming" decoding="async" aria-hidden="true">
+      </picture>
+      <span class="hero-scrim" aria-hidden="true"></span>
+      <span class="hero-glow" aria-hidden="true"></span>
+      <span class="hero-copy">
+        <span class="bubble" id="hero-bubble"></span>
+        <span class="hero-line" id="hero-line"></span>
+      </span>
+      <span class="hero-hint" id="hero-hint"></span>
+    </button>
+  </section>
+
+  <!-- Scene 2 : the note -->
+  <section class="scene" id="scene-note" aria-label="A note for you">
+    <article class="card note">
+      <p class="note-kicker" id="note-kicker"></p>
+      <div class="note-body" id="note-body"></div>
+      <p class="note-sign" id="note-sign"></p>
+      <button class="btn btn-yes" id="note-next" type="button"></button>
+    </article>
+  </section>
+
+  <!-- Scene 3 : the greeting -->
+  <section class="scene" id="scene-greeting" aria-label="Happy birthday">
+    <div class="greet">
+      <p class="greet-kicker" id="greet-kicker"></p>
+      <h1 class="greet-title">
+        <span class="greet-line" id="greet-hb"></span>
+        <span class="greet-name" id="greet-name"></span>
+      </h1>
+      <p class="greet-sub" id="greet-sub"></p>
+      <button class="btn btn-ghost" id="greet-next" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Scene 3b : the game-show announcement -->
+  <section class="scene" id="scene-intro" aria-label="Quiz introduction">
+    <div class="card intro">
+      <p class="intro-kicker" id="intro-kicker"></p>
+      <h2 class="intro-title" id="intro-title"></h2>
+      <span class="intro-rule" aria-hidden="true"></span>
+      <p class="intro-sub" id="intro-sub"></p>
+      <button class="btn btn-yes intro-start" id="intro-start" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Scene 4 : reusable question card -->
+  <section class="scene" id="scene-question" aria-label="A few questions">
+    <div class="card q-card">
+      <div class="q-dots" id="q-dots" aria-hidden="true"></div>
+      <p class="q-kicker" id="q-kicker"></p>
+      <h2 class="q-text" id="q-text"></h2>
+      <p class="q-taunt" id="q-taunt" role="status" aria-live="polite"></p>
+      <div class="btn-row" id="btn-row">
+        <button class="btn btn-yes" id="btn-yes" type="button"></button>
+        <button class="btn btn-no" id="btn-no" type="button"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scene 4b : she won -->
+  <section class="scene" id="scene-congrats" aria-label="You won">
+    <div class="card congrats">
+      <p class="congrats-kicker" id="congrats-kicker"></p>
+      <h2 class="congrats-title" id="congrats-title"></h2>
+      <p class="congrats-sub" id="congrats-sub"></p>
+    </div>
+  </section>
+
+  <!-- Scene 4c : the one question she answers herself -->
+  <section class="scene" id="scene-wish" aria-label="One last question">
+    <div class="card wish">
+      <p class="wish-kicker" id="wish-kicker"></p>
+      <h2 class="wish-title" id="wish-title"></h2>
+      <label class="sr-only" for="wish-input" id="wish-label"></label>
+      <textarea class="wish-input" id="wish-input" rows="3" maxlength="280"
+                autocomplete="off" spellcheck="false"></textarea>
+      <button class="btn btn-yes" id="wish-send" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Scene 5 : celebration -->
+  <section class="scene" id="scene-finale" aria-label="Celebration">
+    <div class="finale">
+      <div class="finale-cake" aria-hidden="true">
+        <div class="cake-flame"></div>
+        <div class="cake-candle"></div>
+        <div class="cake-top"></div>
+        <div class="cake-base"></div>
+      </div>
+      <h2 class="finale-title" id="finale-title"></h2>
+      <p class="finale-body" id="finale-body"></p>
+      <p class="finale-sign">
+        <span class="finale-sign-label" id="finale-sign-label"></span>
+        <span class="finale-sign-name" id="finale-sign-name"></span>
+      </p>
+      <div class="finale-actions">
+        <button class="btn finale-replay" id="finale-replay" type="button"></button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="./script.js"></script>
+</body>
+</html>

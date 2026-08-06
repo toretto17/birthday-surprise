@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /
+
+# Social link unfurlers are allowed through, otherwise WhatsApp and iMessage
+# would show a bare URL with no preview card.
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /

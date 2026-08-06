@@ -66,6 +66,33 @@ once, add a cache-buster: `...?to=Rajvi&v=2`.
 
 ---
 
+## Reusing this for someone else
+
+The whole page is driven by one object, so a new recipient is a copy-editing
+job rather than a code change. `index.html` contains no wording at all — every
+visible string is injected from `CONFIG`.
+
+1. **The name.** Either send `?to=Her+Name` on the link, or change
+   `CONFIG.defaultName`. Change `CONFIG.from` to your own name.
+2. **The questions.** Rewrite `CONFIG.questions[]`. Each entry needs `text`,
+   the two button labels `yes` and `no`, a `mode`, a `reaction`, and a
+   `taunts` array. Give it as many taunts as `maxNoAttempts`, or the generic
+   `noSurrender` line shows up at the end instead of one you wrote.
+3. **The messages.** `note.paragraphs`, `greeting`, `intro`, `congrats`,
+   `wish` and `finale` are the wording of each screen, in the order she sees
+   them.
+4. **The link preview.** Update the `og:`/`twitter:` meta tags in
+   `index.html` to your own GitHub Pages URL. This is the one thing that
+   cannot live in `CONFIG`: WhatsApp's crawler reads the raw HTML and never
+   runs JavaScript.
+5. **The photos**, if you want a different animal. Drop in two files and keep
+   the names; see "Why the photo is never cropped" below for what they need
+   to be.
+
+Two rules worth keeping if you rewrite the questions. Both buttons are styled
+identically, and no taunt should name the correct answer; between them, the
+card never tells her which way to go before she has played.
+
 ## Changing the words
 
 Everything she reads is in the `CONFIG` object at the top of `script.js`.
@@ -86,6 +113,7 @@ Nothing else needs touching.
 | `intro` | The game-show announcement and its Deploy button |
 | `questions[]` | The questions, buttons, taunts and replies |
 | `maxNoAttempts` | How many tries before "No" gives up |
+| `noSurrender` | Fallback line, only used if a question has fewer taunts than that |
 | `congrats` | The win screen, and `congrats.hold` for how long it stays |
 | `wish` | The last question, its text box and its send button |
 | `finale` | The closing message |
@@ -151,29 +179,38 @@ thumb than under a mouse.
 index.html    scenes, meta tags
 styles.css    layout, the full-bleed puppy, the fleeing button
 script.js     CONFIG, scene manager, particles, the shy button, the tune
-assets/       puppy-{ask,thanks}-{tall,mid,wide}.jpg, og-image.jpg
+assets/       puppy-ask.jpg, puppy-thanks.jpg, og-image.jpg
 robots.txt    keeps it out of search results
 .nojekyll     stops GitHub Pages running the files through Jekyll
 ```
 
 ---
 
-## Why each photo exists three times
+## Why the photo is never cropped
 
-The opening screen is one photo bled to all four edges. A tall phone, a
-portrait tablet and a wide laptop are wildly different shapes, and cropping a
-single file to all three leaves someone staring at an eyeball. So each shot is
-cut three ways and a `<picture>` element hands over whichever one fits:
+A tall phone, a portrait tablet and a wide laptop are wildly different shapes,
+so the obvious approach — `object-fit: cover` — quietly slices a different
+amount off each one. An earlier version tried to outrun that by shipping four
+hand-cut crops per shot and picking between them with `<picture>`. It still cut
+the puppy's nose off in a short wide window, because each crop was itself
+already tight, and no crop of a 3:4 photo can hold a whole dog at 21:9. The
+arithmetic simply forbids it.
 
-| Crop | Chosen when | Size |
-| --- | --- | --- |
-| `-tall` | aspect ratio up to 5:8 — phones | 1000x2100 |
-| `-mid` | between 5:8 and 1:1 — portrait tablets | 1300x1600 |
-| `-wide` | 1:1 and wider — laptops, landscape | 1800x1100 |
+So the crops are gone. Each shot is now one untouched file, drawn twice:
 
-Only the matching file downloads, so nobody pays for the other two. To re-cut
-them, the source URLs and focal points are in the git history of this file's
-sibling commits; the knobs are Unsplash's `fp-x`, `fp-y` and `fp-z`.
+- the **front** copy is `object-fit: contain`, which by definition never cuts
+  anything, so the entire puppy is on screen at every window shape;
+- the **back** copy is the same file blown up, blurred and dimmed under
+  `object-fit: cover`, filling whatever the front copy cannot reach.
+
+Same file for both, so it costs one download. On a phone the two shapes nearly
+match and the backdrop is invisible; on an ultrawide it reads as a soft wash
+either side, and the bubble sits in that space instead of on his face. The test
+suite sweeps twelve shapes from 9:21 to 21:9 and asserts on each that no edge
+of the photo leaves the window.
+
+To swap in a different animal, drop two 3:4 photos in as `puppy-ask.jpg` and
+`puppy-thanks.jpg`. There is nothing to re-cut and no focal point to tune.
 
 ---
 

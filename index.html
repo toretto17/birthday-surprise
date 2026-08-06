@@ -6,23 +6,26 @@
 <title>A little something for you</title>
 
 <!--
-  SET THIS BEFORE DEPLOYING.
-  og:image and og:url must be absolute https URLs or WhatsApp shows no preview card.
-  Replace YOUR_USERNAME and YOUR_REPO with your real GitHub Pages path.
+  THE LINK PREVIEW. Reusing this elsewhere? Change these too.
+
+  These cannot move into CONFIG in script.js with the rest of the wording:
+  WhatsApp's link crawler never runs JavaScript, it only reads this file. The
+  two URLs must also be absolute https, because a relative path here means a
+  bare grey link with no card at all.
 -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Someone left something here for you...">
 <meta property="og:description" content="Tap to open me 🥺">
-<meta property="og:image" content="https://YOUR_USERNAME.github.io/YOUR_REPO/assets/og-image.jpg">
+<meta property="og:image" content="https://toretto17.github.io/birthday-surprise/assets/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A golden retriever puppy looking up at you with hopeful eyes">
-<meta property="og:url" content="https://YOUR_USERNAME.github.io/YOUR_REPO/">
+<meta property="og:url" content="https://toretto17.github.io/birthday-surprise/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Someone left something here for you...">
 <meta name="twitter:description" content="Tap to open me 🥺">
-<meta name="twitter:image" content="https://YOUR_USERNAME.github.io/YOUR_REPO/assets/og-image.jpg">
+<meta name="twitter:image" content="https://toretto17.github.io/birthday-surprise/assets/og-image.jpg">
 
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2b1230">
@@ -34,12 +37,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <!-- The smiling shot has to be decoded before she taps, otherwise the
-     cross-fade reveals a blank frame instead of his face. Each preload is
-     gated on the same media query as its <picture> source, so only the crop
-     that will actually be shown gets fetched. -->
-<link rel="preload" as="image" href="./assets/puppy-thanks-tall.jpg" media="(max-aspect-ratio: 5/8)">
-<link rel="preload" as="image" href="./assets/puppy-thanks-wide.jpg" media="(min-aspect-ratio: 1/1)">
-<link rel="preload" as="image" href="./assets/puppy-thanks-mid.jpg" media="(min-aspect-ratio: 5/8) and (max-aspect-ratio: 1/1)">
+     cross-fade reveals a blank frame instead of his face. One file now, so
+     one preload regardless of the screen. -->
+<link rel="preload" as="image" href="./assets/puppy-thanks.jpg">
 
 <link rel="stylesheet" href="./styles.css">
 </head>
@@ -59,23 +59,26 @@
        replaced by a second screen. -->
   <section class="scene is-hero is-active" id="scene-gate" aria-label="Open your surprise">
     <button class="hero" id="gate-btn" type="button">
-      <!-- Three crops of the same frame. A tall phone, a portrait tablet and a
-           wide desktop each need a different slice of the photo, otherwise one
-           of them ends up zoomed into an eyeball. The browser downloads only
-           the one that matches. -->
-      <picture>
-        <source media="(max-aspect-ratio: 5/8)" srcset="./assets/puppy-ask-tall.jpg">
-        <source media="(min-aspect-ratio: 1/1)"  srcset="./assets/puppy-ask-wide.jpg">
-        <img class="hero-img is-on" id="hero-ask" src="./assets/puppy-ask-mid.jpg"
-             alt="A golden retriever puppy looking straight up at you with big hopeful eyes"
-             fetchpriority="high" decoding="async">
-      </picture>
-      <picture>
-        <source media="(max-aspect-ratio: 5/8)" srcset="./assets/puppy-thanks-tall.jpg">
-        <source media="(min-aspect-ratio: 1/1)"  srcset="./assets/puppy-thanks-wide.jpg">
-        <img class="hero-img" id="hero-happy" src="./assets/puppy-thanks-mid.jpg"
-             alt="The same puppy, head lifted and beaming" decoding="async" aria-hidden="true">
-      </picture>
+      <!-- One photo per shot, uncropped, shown whole on every screen.
+           An earlier version art-directed four different crops per shot and
+           still cut his nose off on a short wide window, because each crop
+           was itself already tight. Fitting the untouched frame removes the
+           whole class of problem: there is no crop left to get wrong.
+
+           Each shot is therefore drawn twice from the same file, so it costs
+           one download. The back copy is blown up, blurred and dimmed purely
+           to fill whatever the front copy cannot reach; the front copy is
+           fitted whole, so the entire puppy is visible at any window shape. -->
+      <img class="hero-back is-on" id="hero-ask-back" src="./assets/puppy-ask.jpg"
+           alt="" aria-hidden="true" decoding="async">
+      <img class="hero-img is-on" id="hero-ask" src="./assets/puppy-ask.jpg"
+           alt="A golden retriever puppy sitting and looking straight up at you with big hopeful eyes"
+           fetchpriority="high" decoding="async">
+
+      <img class="hero-back" id="hero-happy-back" src="./assets/puppy-thanks.jpg"
+           alt="" aria-hidden="true" decoding="async">
+      <img class="hero-img" id="hero-happy" src="./assets/puppy-thanks.jpg"
+           alt="The same puppy, head lifted and beaming" decoding="async" aria-hidden="true">
       <span class="hero-scrim" aria-hidden="true"></span>
       <span class="hero-glow" aria-hidden="true"></span>
       <span class="hero-copy">

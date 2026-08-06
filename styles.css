@@ -227,32 +227,45 @@ body {
   outline-offset: -6px;
 }
 
-/* The <picture> wrappers must not create boxes of their own, or they stack
-   inside the hero instead of letting the images overlap. */
-.hero picture { display: contents; }
+/* `cover` was the original approach and it cannot work here. It is an
+   alignment rule, not a focal point: how much it slices off depends on how
+   far the window's shape is from the photo's, so a value tuned for a phone
+   cut the puppy's nose off on a wide desktop.
 
-.hero-img {
+   So the front copy is `contain`, which never crops anything, and the back
+   copy is a blown-up blurred `cover` that fills whatever is left over. On a
+   phone the two shapes almost match and the back copy is invisible; on a wide
+   monitor it reads as a soft wash either side. The whole puppy, every time,
+   whatever the window. */
+.hero-img,
+.hero-back {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  /* Biased upward so his face sits high enough to clear the speech bubble,
-     whichever of the three crops the browser picked. */
-  object-position: 50% 40%;
   opacity: 0;
-  transform: scale(1.06);
   transition: opacity 900ms var(--ease-out), transform 1400ms var(--ease-out);
 }
 
-.hero-img.is-on {
-  opacity: 1;
-  transform: scale(1);
+.hero-img {
+  object-fit: contain;
+  object-position: 50% 50%;
+  transform: scale(1.04);
 }
 
-@media (max-aspect-ratio: 5/8) {
-  .hero-img { object-position: 50% 38%; }
+.hero-back {
+  object-fit: cover;
+  object-position: 50% 40%;
+  /* Overscaled so the blur's soft edge never shows as a pale rim. */
+  transform: scale(1.18);
+  filter: blur(42px) saturate(1.15) brightness(0.42);
 }
+
+.hero-img.is-on,
+.hero-back.is-on { opacity: 1; }
+
+.hero-img.is-on { transform: scale(1); }
+.hero-back.is-on { transform: scale(1.18); }
 
 /* Darkened top and bottom so white text stays legible over any photo. */
 .hero-scrim {

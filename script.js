@@ -6,6 +6,24 @@
 
 'use strict';
 
+/* --------------------------------------------------------------------------
+   REUSING THIS FOR SOMEONE ELSE
+
+   Everything she ever reads is in this one object. Nothing below CONFIG
+   contains wording, and index.html has no copy in it at all, so a new
+   recipient means editing here and nowhere else:
+
+     defaultName / from ... who it is for, and who it is from
+     questions[] ......... the four questions, both button labels, the
+                           taunts and the reply to a Yes
+     everything else ..... gate, thanks, note, greeting, intro, congrats,
+                           wish, finale: the wording of each screen
+
+   The one exception lives in index.html: the og:/twitter: meta tags that
+   make the WhatsApp preview. Those cannot be set from here, because the
+   crawler that reads them never runs JavaScript.
+   -------------------------------------------------------------------------- */
+
 const CONFIG = {
   /* A ?to=Name on the link overrides this, so you can reuse the same
      deploy for someone else without touching the code. */
@@ -154,6 +172,13 @@ const CONFIG = {
 
   /* Hard stop so the joke always resolves and she can never get stuck. */
   maxNoAttempts: 8,
+
+  /* Fallback for the moment the button gives up, used only when a question
+     supplies fewer taunts than maxNoAttempts. Every question above supplies
+     a full set, each ending on its own surrender line, so this never shows
+     today; it is here so a shorter set cannot surface wording that was
+     never written for it. */
+  noSurrender: 'It ran out of stamina. Only one button left.',
 
   finale: {
     title: 'Happy Birthday once again',
@@ -871,7 +896,7 @@ const Shy = (() => {
        supplies one line per attempt, that line is already its own surrender
        note, so saying anything here would throw that writing away. */
     if (taunts.length < CONFIG.maxNoAttempts) {
-      say('It ran out of stamina. Only one button left.');
+      say(CONFIG.noSurrender);
     }
   }
 
@@ -1230,6 +1255,17 @@ function runGreeting(name) {
 let thanksTimer = 0;
 let lineTimer = 0;
 
+/* Each shot is two elements — the fitted front copy and the blurred backdrop
+   that fills the leftover strip — so they have to be raised and lowered
+   together or the wash will belong to the wrong photo mid-fade. */
+function swapShot(which) {
+  const other = which === 'happy' ? 'ask' : 'happy';
+  $(`hero-${other}`).classList.remove('is-on');
+  $(`hero-${other}-back`).classList.remove('is-on');
+  $(`hero-${which}`).classList.add('is-on');
+  $(`hero-${which}-back`).classList.add('is-on');
+}
+
 /* Moves on to the note. Safe to call twice: the timers are cleared, so an
    impatient tap and the timer firing cannot both push the scene. */
 function leaveThanks() {
@@ -1245,8 +1281,7 @@ function runThanks() {
 
   /* Cross-fade inside the same scene rather than cutting to a second one,
      so he reads as lifting his head where he stands. */
-  $('hero-ask').classList.remove('is-on');
-  $('hero-happy').classList.add('is-on');
+  swapShot('happy');
   hero.classList.add('is-happy');
   $('hero-bubble').textContent = CONFIG.thanks.bubble;
 
@@ -1268,8 +1303,7 @@ function resetHero() {
 
   const hero = $('gate-btn');
   hero.classList.remove('is-happy');
-  $('hero-happy').classList.remove('is-on');
-  $('hero-ask').classList.add('is-on');
+  swapShot('ask');
   $('hero-bubble').textContent = CONFIG.gate.bubble;
   $('hero-line').classList.remove('is-on');
 }

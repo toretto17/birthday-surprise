@@ -31,8 +31,15 @@ const CONFIG = {
   from: 'Rahul',
 
   gate: {
+    /* Two voices on the first screen, and they must not blur into one: the page
+       greets her by name, then the puppy asks for something. {name} is filled
+       from ?to= at boot, so her name still never lives in the repo. */
+    hello: 'Hey {name}!',
+    welcome: 'welcome back \u2014 this one has missed you all day and he will not settle. pat his head, or scratch him a little, so he can be happy again.',
     bubble: 'please pat me',
-    hint: 'pat his head \u2014 or just tap',
+    /* The welcome above already asks for the pat, so this only carries the part
+       it does not: that a plain tap works too. */
+    hint: 'or just tap anywhere',
   },
 
   thanks: {
@@ -1315,6 +1322,8 @@ function resetHero() {
 (function boot() {
   const name = recipientName();
 
+  $('hero-hello').textContent = CONFIG.gate.hello.replace('{name}', name);
+  $('hero-invite').textContent = CONFIG.gate.welcome;
   $('hero-bubble').textContent = CONFIG.gate.bubble;
   $('hero-hint').textContent = CONFIG.gate.hint;
   $('hero-line').textContent = CONFIG.thanks.line;

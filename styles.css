@@ -227,34 +227,42 @@ body {
   outline-offset: -6px;
 }
 
-/* `cover` was the original approach and it cannot work here. It is an
-   alignment rule, not a focal point: how much it slices off depends on how
-   far the window's shape is from the photo's, so a value tuned for a phone
-   cut the puppy's nose off on a wide desktop.
+/* The <picture> wrappers must not create boxes of their own, or they stack
+   inside the hero instead of letting the images overlap. */
+.hero picture { display: contents; }
 
-   So the front copy is `contain`, which never crops anything, and the back
-   copy is a blown-up blurred `cover` that fills whatever is left over. On a
-   phone the two shapes almost match and the back copy is invisible; on a wide
-   monitor it reads as a soft wash either side. The whole puppy, every time,
-   whatever the window. */
+/* Two earlier attempts failed here, and both failures were the same mistake:
+   asking one photo to fill every window shape.
+
+   `cover` alone cropped by however far the window's shape sat from the photo's,
+   so a focal point tuned for a phone cut his nose off on a desktop. `contain`
+   alone cropped nothing but left the photo marooned in blurred bars on a wide
+   monitor, which read as unfinished.
+
+   The fix is to stop letting the window dictate the shape. The photo is always
+   `cover`, so it always fills its box completely, and on a wide screen that box
+   is an upright column beside the message rather than the whole window. Both
+   crops are 3:4, and the column is capped to 3:4 of the viewport height, so on
+   most wide screens the fit is exact and nothing is cropped at all. */
 .hero-img,
 .hero-back {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
   opacity: 0;
   transition: opacity 900ms var(--ease-out), transform 1400ms var(--ease-out);
 }
 
 .hero-img {
-  object-fit: contain;
-  object-position: 50% 50%;
+  /* Biased up a little: on a phone the crop is taller than the photo, and his
+     face should keep clear of the bubble. */
+  object-position: 50% 42%;
   transform: scale(1.04);
 }
 
 .hero-back {
-  object-fit: cover;
   object-position: 50% 40%;
   /* Overscaled so the blur's soft edge never shows as a pale rim. */
   transform: scale(1.18);
@@ -352,18 +360,6 @@ body {
   margin: 0;
 }
 
-/* On a wide screen his head fills the middle, so centred copy lands on his
-   face. Tuck it into the dark left edge instead. .hero-copy is a column, so
-   horizontal placement is align-items, not justify-content. */
-@media (min-aspect-ratio: 1/1) {
-  .hero-copy {
-    align-items: flex-start;
-    padding-left: clamp(24px, 5vw, 76px);
-  }
-
-  .hero-line { text-align: left; }
-}
-
 .hero-hint {
   position: absolute;
   left: 0;
@@ -417,6 +413,75 @@ body {
 
 /* Gentle drift so the bubble feels like it is hovering, not pasted on. */
 .hero .bubble { animation: bubbleIn 700ms var(--ease-pop) both, bubbleFloat 4.4s ease-in-out 700ms infinite; }
+
+/* WIDE SCREENS: photo one side, message the other.
+
+   Full-bleed is wrong once the window is wider than it is tall. No crop of an
+   upright photo can fill a monitor and still keep a puppy whole, so the photo
+   stops trying: it takes an upright column on the right, and the message gets
+   the space on the left instead of being laid over his face.
+
+   --shot is the column width and it is the load-bearing value here. The cap
+   must not let the column get wider than its crop's own shape, because past
+   that point `cover` starts cutting from the top and bottom, and the bottom of
+   the smiling shot is the smile. The crops are square, so the cap is ~1 x
+   height. An earlier 3:4 crop forced a 0.75 cap, which on a 1440x730 window
+   left the photo at 38% of the width and the message adrift in the other 62%.
+
+   This block sits after .hero-hint and .bubble on purpose. It overrides them at
+   equal specificity, so moving it earlier in the file silently reverts the
+   alignment and type scale below. */
+@media (min-aspect-ratio: 1/1) {
+  .hero {
+    --shot: min(52vw, 96svh);
+  }
+
+  .hero-img {
+    left: auto;
+    width: var(--shot);
+    /* Reads as a panel resting on the message rather than a seam between two
+       flat images. */
+    box-shadow: -34px 0 68px rgba(11, 3, 15, 0.72);
+  }
+
+  /* The blurred copy still spans the window, so the message side is a wash of
+     the same photo rather than a dead slab of colour. */
+  .hero-scrim {
+    background: linear-gradient(90deg,
+      rgba(26, 7, 32, 0.93) 0%,
+      rgba(26, 7, 32, 0.80) 42%,
+      rgba(26, 7, 32, 0.30) 72%,
+      rgba(26, 7, 32, 0.12) 100%);
+  }
+
+  /* Centred in the space the photo leaves, not in the window, and centred in it
+     both ways. Left-aligning against the window edge read as an accident: the
+     bubble sat hard against the far edge with a gap between it and the photo. */
+  .hero-copy {
+    top: 50%;
+    right: var(--shot);
+    transform: translateY(-50%);
+    padding-inline: clamp(24px, 4vw, 64px);
+  }
+
+  /* Phone type in a panel this size looks like a mistake, so it scales with the
+     panel rather than the window. */
+  .hero .bubble {
+    max-width: 22ch;
+    font-size: clamp(1.7rem, 2.6vw, 2.9rem);
+    padding: 20px 32px;
+  }
+
+  .hero-line {
+    max-width: 34ch;
+    font-size: clamp(1.05rem, 1.25vw, 1.45rem);
+  }
+
+  /* Belongs under the message, not under the photo. */
+  .hero-hint {
+    right: var(--shot);
+  }
+}
 
 /* Swapped in when he recognises her: bigger, warmer, more excited. */
 .hero.is-happy .bubble {

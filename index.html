@@ -15,17 +15,31 @@
 -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Someone left something here for you...">
-<meta property="og:description" content="Tap to open me 🥺">
-<meta property="og:image" content="https://toretto17.github.io/birthday-surprise/assets/og-image.jpg">
+<meta property="og:description" content="Pat me 🥺">
+<meta property="og:image" content="https://dear-rajvi.pages.dev/assets/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A golden retriever puppy looking up at you with hopeful eyes">
-<meta property="og:url" content="https://toretto17.github.io/birthday-surprise/">
+<meta property="og:url" content="https://dear-rajvi.pages.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Someone left something here for you...">
-<meta name="twitter:description" content="Tap to open me 🥺">
-<meta name="twitter:image" content="https://toretto17.github.io/birthday-surprise/assets/og-image.jpg">
+<meta name="twitter:description" content="Pat me 🥺">
+<meta name="twitter:image" content="https://dear-rajvi.pages.dev/assets/og-image.jpg">
+
+<!--
+  PHOTO CREDITS. Both shots are free for commercial use with no attribution
+  required; recorded here anyway so the sourcing is never in doubt.
+
+  puppy-ask-*  : Haberdoedas Photography, via Pexels (Pexels licence)
+                 pexels.com/photo/33757042
+  puppy-thanks-*: via Unsplash (Unsplash licence)
+                 unsplash.com/photos/PfF3_rH3AaI
+
+  Both are cropped down from the originals; see the crop notes in styles.css.
+  Anything from plus.unsplash.com is Unsplash+ and is NOT free - do not swap
+  one of those in.
+-->
 
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2b1230">
@@ -36,10 +50,28 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<!-- The smiling shot has to be decoded before she taps, otherwise the
-     cross-fade reveals a blank frame instead of his face. One file now, so
-     one preload regardless of the screen. -->
-<link rel="preload" as="image" href="./assets/puppy-thanks.jpg">
+<!-- The smiling shot has to be decoded before she taps, otherwise the cross-fade
+     reveals a blank frame instead of his face.
+
+     imagesrcset/imagesizes rather than a bare href, and gated on the same
+     queries as the <source> elements below. A plain href would preload one fixed
+     file while the <picture> then chose a different one by width, downloading
+     the smiling shot twice on most screens. -->
+<link rel="preload" as="image" media="(max-aspect-ratio: 3/4)"
+      imagesizes="100vw"
+      imagesrcset="./assets/puppy-thanks-tall-640.jpg 640w,
+                   ./assets/puppy-thanks-tall-960.jpg 960w,
+                   ./assets/puppy-thanks-tall-1280.jpg 1280w">
+<link rel="preload" as="image" media="(min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1)"
+      imagesizes="100vw"
+      imagesrcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                   ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                   ./assets/puppy-thanks-sq-1800.jpg 1800w">
+<link rel="preload" as="image" media="(min-aspect-ratio: 1/1)"
+      imagesizes="min(52vw, 96vh)"
+      imagesrcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                   ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                   ./assets/puppy-thanks-sq-1800.jpg 1800w">
 
 <link rel="stylesheet" href="./styles.css">
 </head>
@@ -59,26 +91,97 @@
        replaced by a second screen. -->
   <section class="scene is-hero is-active" id="scene-gate" aria-label="Open your surprise">
     <button class="hero" id="gate-btn" type="button">
-      <!-- One photo per shot, uncropped, shown whole on every screen.
-           An earlier version art-directed four different crops per shot and
-           still cut his nose off on a short wide window, because each crop
-           was itself already tight. Fitting the untouched frame removes the
-           whole class of problem: there is no crop left to get wrong.
+      <!-- Two separate problems are being solved here, and they need different
+           attributes. MDN calls them art direction and resolution switching.
 
-           Each shot is therefore drawn twice from the same file, so it costs
-           one download. The back copy is blown up, blurred and dimmed purely
-           to fill whatever the front copy cannot reach; the front copy is
-           fitted whole, so the entire puppy is visible at any window shape. -->
-      <img class="hero-back is-on" id="hero-ask-back" src="./assets/puppy-ask.jpg"
-           alt="" aria-hidden="true" decoding="async">
-      <img class="hero-img is-on" id="hero-ask" src="./assets/puppy-ask.jpg"
-           alt="A golden retriever puppy sitting and looking straight up at you with big hopeful eyes"
-           fetchpriority="high" decoding="async">
+           ART DIRECTION - `media` picks the crop. Two shapes per shot: an
+           upright one for a phone held vertically, and a 3:4 one for everything
+           else. There is deliberately no landscape crop, because on a wide
+           window the photo is not full-bleed at all - it sits in an upright
+           column beside the message. The shape it must fill is therefore always
+           taller than it is wide, which is what retires the old bug where a wide
+           window sliced his face off.
 
-      <img class="hero-back" id="hero-happy-back" src="./assets/puppy-thanks.jpg"
-           alt="" aria-hidden="true" decoding="async">
-      <img class="hero-img" id="hero-happy" src="./assets/puppy-thanks.jpg"
-           alt="The same puppy, head lifted and beaming" decoding="async" aria-hidden="true">
+           RESOLUTION SWITCHING - `srcset`/`sizes` picks the file size, so a 1x
+           phone is not sent a file cut for a 3x one. `sizes` carries no media
+           conditions of its own, per MDN: `media` above already scoped it, so
+           each slot is a plain length matching what the CSS actually does.
+             full bleed  -> 100vw
+             wide column -> min(50vw, 75vh), the same value as --shot
+
+           The third source exists because a square-ish window is still
+           full-bleed while using the 3:4 crop, so it needs that crop at a 100vw
+           slot rather than a column-sized one.
+
+           Each shot is drawn twice from whichever file the browser picked, so
+           the pair costs one download. The back copy is blown up, blurred and
+           dimmed to fill the message side; the front copy is the sharp one. -->
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" sizes="100vw"
+                srcset="./assets/puppy-ask-tall-640.jpg 640w,
+                        ./assets/puppy-ask-tall-960.jpg 960w,
+                        ./assets/puppy-ask-tall-1280.jpg 1280w">
+        <source media="(max-aspect-ratio: 1/1)" sizes="100vw"
+                srcset="./assets/puppy-ask-sq-800.jpg 800w,
+                        ./assets/puppy-ask-sq-1200.jpg 1200w,
+                        ./assets/puppy-ask-sq-1800.jpg 1800w">
+        <img class="hero-back is-on" id="hero-ask-back" src="./assets/puppy-ask-sq-1200.jpg"
+             sizes="min(52vw, 96vh)"
+             srcset="./assets/puppy-ask-sq-800.jpg 800w,
+                     ./assets/puppy-ask-sq-1200.jpg 1200w,
+                     ./assets/puppy-ask-sq-1800.jpg 1800w"
+             alt="" aria-hidden="true" decoding="async">
+      </picture>
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" sizes="100vw"
+                srcset="./assets/puppy-ask-tall-640.jpg 640w,
+                        ./assets/puppy-ask-tall-960.jpg 960w,
+                        ./assets/puppy-ask-tall-1280.jpg 1280w">
+        <source media="(max-aspect-ratio: 1/1)" sizes="100vw"
+                srcset="./assets/puppy-ask-sq-800.jpg 800w,
+                        ./assets/puppy-ask-sq-1200.jpg 1200w,
+                        ./assets/puppy-ask-sq-1800.jpg 1800w">
+        <img class="hero-img is-on" id="hero-ask" src="./assets/puppy-ask-sq-1200.jpg"
+             sizes="min(52vw, 96vh)"
+             srcset="./assets/puppy-ask-sq-800.jpg 800w,
+                     ./assets/puppy-ask-sq-1200.jpg 1200w,
+                     ./assets/puppy-ask-sq-1800.jpg 1800w"
+             alt="A golden retriever puppy sitting and looking straight up at you with big hopeful eyes"
+             fetchpriority="high" decoding="async">
+      </picture>
+
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" sizes="100vw"
+                srcset="./assets/puppy-thanks-tall-640.jpg 640w,
+                        ./assets/puppy-thanks-tall-960.jpg 960w,
+                        ./assets/puppy-thanks-tall-1280.jpg 1280w">
+        <source media="(max-aspect-ratio: 1/1)" sizes="100vw"
+                srcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                        ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                        ./assets/puppy-thanks-sq-1800.jpg 1800w">
+        <img class="hero-back" id="hero-happy-back" src="./assets/puppy-thanks-sq-1200.jpg"
+             sizes="min(52vw, 96vh)"
+             srcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                     ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                     ./assets/puppy-thanks-sq-1800.jpg 1800w"
+             alt="" aria-hidden="true" decoding="async">
+      </picture>
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" sizes="100vw"
+                srcset="./assets/puppy-thanks-tall-640.jpg 640w,
+                        ./assets/puppy-thanks-tall-960.jpg 960w,
+                        ./assets/puppy-thanks-tall-1280.jpg 1280w">
+        <source media="(max-aspect-ratio: 1/1)" sizes="100vw"
+                srcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                        ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                        ./assets/puppy-thanks-sq-1800.jpg 1800w">
+        <img class="hero-img" id="hero-happy" src="./assets/puppy-thanks-sq-1200.jpg"
+             sizes="min(52vw, 96vh)"
+             srcset="./assets/puppy-thanks-sq-800.jpg 800w,
+                     ./assets/puppy-thanks-sq-1200.jpg 1200w,
+                     ./assets/puppy-thanks-sq-1800.jpg 1800w"
+             alt="The same puppy, head lifted and beaming" decoding="async" aria-hidden="true">
+      </picture>
       <span class="hero-scrim" aria-hidden="true"></span>
       <span class="hero-glow" aria-hidden="true"></span>
       <span class="hero-copy">

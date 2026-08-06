@@ -31,15 +31,15 @@ const CONFIG = {
   from: 'Rahul',
 
   gate: {
-    bubble: 'please open me',
-    hint: 'tap anywhere',
+    bubble: 'please pat me',
+    hint: 'pat his head \u2014 or just tap',
   },
 
   thanks: {
     bubble: 'hey! it\u2019s you \u2014 this is all for you!!',
     /* Fades in under the bubble so the pause before the note is spent
        reading something, instead of watching nothing happen. */
-    line: 'too much rain, so we never got to meet today \u2014 so here is a small something instead',
+    line: 'too much rain a few days back, so we never got to meet \u2014 so here is a small something instead',
     /* When the line appears, and when the note takes over. A tap on the
        puppy skips both, so she is never stuck waiting on a timer. */
     lineDelay: 1300,
@@ -1362,6 +1362,22 @@ function resetHero() {
   }
 
   const hero = $('gate-btn');
+
+  /* Everything the opening gesture sets off, kept out of the click handler so
+     that a pat can start the reveal by exactly the same route. The flag means
+     a stroke that ends in a tap cannot fire it twice. */
+  let opened = false;
+  function openGate() {
+    if (opened) return;
+    opened = true;
+    /* This gesture is what the browser wants before it will let any audio play
+       at all. It only opens the audio context; the tune itself waits for the
+       greeting. */
+    Music.unlock();
+    FX.ambient(true);
+    runThanks();
+  }
+
   hero.addEventListener('click', () => {
     /* A tap once he is already grinning means she has read it and wants to
        get on with it, so skip the rest of the hold rather than making her
@@ -1372,13 +1388,44 @@ function resetHero() {
       return;
     }
 
-    /* This tap is the user gesture the browser wants before it will let any
-       audio play at all. It only opens the audio context; the tune itself
-       waits for the greeting. */
-    Music.unlock();
-    FX.ambient(true);
-    runThanks();
+    openGate();
   });
+
+  /* The natural thing to do with a puppy on a phone is stroke his head, and a
+     swipe never turns into a click, so movement across him has to open the
+     gate as well. The travel has to add up first: a finger passing over him on
+     its way somewhere else should not spring the whole thing. */
+  const PAT_TRAVEL = 140;
+  let travelled = 0;
+  let lastPoint = null;
+
+  function pat(x, y) {
+    if (opened) return;
+    if (lastPoint) travelled += Math.hypot(x - lastPoint.x, y - lastPoint.y);
+    lastPoint = { x, y };
+    if (travelled >= PAT_TRAVEL) openGate();
+  }
+
+  /* Each new contact starts measuring afresh, so the gap between two separate
+     strokes is never counted as travel of its own. */
+  hero.addEventListener('pointerdown', () => { lastPoint = null; });
+
+  hero.addEventListener('touchmove', (event) => {
+    const touch = event.touches[0];
+    if (touch) pat(touch.clientX, touch.clientY);
+  }, { passive: true });
+
+  /* A mouse only counts while it is held down. Sweeping the cursor over him on
+     the way to the music button is not a pat. */
+  hero.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse' && event.buttons > 0) pat(event.clientX, event.clientY);
+  });
+
+  /* touchmove is not one of the gestures browsers accept as permission to
+     start audio, so take the lift of her finger as well. By then the gate is
+     already open and the tune is still waiting on the greeting, so this only
+     buys back the permission a stroke could not give. */
+  hero.addEventListener('touchend', () => Music.unlock(), { passive: true });
 
   /* The greeting hands over to the announcement, and the suspense loop takes
      over from the birthday tune the moment the hot seat appears. */
